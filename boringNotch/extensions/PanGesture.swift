@@ -159,19 +159,46 @@ private struct ScrollMonitor: NSViewRepresentable {
             // A view that claimed the wheel (the calendar's date strip) always wins while hovered.
             if (isTrackpad && gestureOwnedByScrollView) || wheelOwned || ScrollWheelClaim.isActive
                 || scrollViewUnderPointerCanScroll(event) {
-                if isTrackpad {
-                    gestureOwnedByScrollView = event.momentumPhase != .ended
-                } else {
-                    wheelOwnedUntil = Date().addingTimeInterval(wheelGestureGap)
-                }
-                accumulated = 0
-                if active {
-                    active = false
-                    action(0, .ended)
-                }
+                yieldToScrollView(event, isTrackpad: isTrackpad)
                 return
             }
 
+            // The geometry can be stale (a page that just appeared, a lazy list still measuring
+            // its rows), so a scroll view that says it can't move may still scroll. Let it handle
+            // the event first and look at the result: if it moved, the event was its scroll;
+            // if not (it is at its edge, or only rubber-banded past it), the gesture gets it.
+            if let scrollView = scrollViewUnderPointer(event) {
+                let before = scrollView.contentView.bounds.origin
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self, weak scrollView] in
+                    guard let self else { return }
+                    if let scrollView, Self.didScroll(scrollView, from: before) {
+                        self.yieldToScrollView(event, isTrackpad: isTrackpad)
+                    } else {
+                        self.process(event)
+                    }
+                }
+                return
+            }
+            process(event)
+        }
+
+        /// The event belongs to the scroll view: keep the rest of this gesture away from the
+        /// notch gesture, and end the notch gesture if it had started.
+        private func yieldToScrollView(_ event: NSEvent, isTrackpad: Bool) {
+            if isTrackpad {
+                gestureOwnedByScrollView = event.momentumPhase != .ended
+            } else {
+                wheelOwnedUntil = Date().addingTimeInterval(wheelGestureGap)
+            }
+            accumulated = 0
+            if active {
+                active = false
+                action(0, .ended)
+            }
+        }
+
+        /// Feeds the event to the notch gesture.
+        private func process(_ event: NSEvent) {
             if event.phase == .ended || event.momentumPhase == .ended {
                 if active {
                     action(accumulated.magnitude, .ended)
@@ -224,16 +251,42 @@ private struct ScrollMonitor: NSViewRepresentable {
             scheduleEndTimeout()
         }
 
-        /// Whether the scroll view under the pointer can still move in this event's direction.
-        private func scrollViewUnderPointerCanScroll(_ event: NSEvent) -> Bool {
+        /// The innermost scroll view under the pointer.
+        private func scrollViewUnderPointer(_ event: NSEvent) -> NSScrollView? {
             guard let content = event.window?.contentView ?? hostView?.window?.contentView,
-                  let hit = content.hitTest(content.convert(event.locationInWindow, from: nil)) else { return false }
-            var candidate: NSScrollView? = (hit as? NSScrollView) ?? hit.enclosingScrollView
+                  let hit = content.hitTest(content.convert(event.locationInWindow, from: nil)) else { return nil }
+            return (hit as? NSScrollView) ?? hit.enclosingScrollView
+        }
+
+        /// Whether a scroll view under the pointer can still move in this event's direction.
+        private func scrollViewUnderPointerCanScroll(_ event: NSEvent) -> Bool {
+            var candidate = scrollViewUnderPointer(event)
             while let scrollView = candidate {
                 if Self.canScroll(scrollView, event) { return true }
                 candidate = scrollView.enclosingScrollView
             }
             return false
+        }
+
+        /// Whether the content really scrolled since `before`. Rubber-banding past an edge (and
+        /// back) doesn't count, so the gesture still works once the page is at that edge. When the
+        /// document size looks stale (not larger than the view), only the top / left edge is known.
+        private static func didScroll(_ scrollView: NSScrollView, from before: CGPoint) -> Bool {
+            let after = scrollView.contentView.bounds.origin
+            let bounds = scrollView.documentView?.bounds ?? .zero
+            let visible = scrollView.contentView.bounds.size
+            let tolerance: CGFloat = 0.5
+            func moved(_ a: CGFloat, _ b: CGFloat, min: CGFloat, length: CGFloat, viewport: CGFloat) -> Bool {
+                guard abs(b - a) > tolerance else { return false }
+                if a <= min + tolerance && b <= min + tolerance { return false }
+                if length > viewport + tolerance {
+                    let max = min + length - viewport
+                    if a >= max - tolerance && b >= max - tolerance { return false }
+                }
+                return true
+            }
+            return moved(before.y, after.y, min: bounds.minY, length: bounds.height, viewport: visible.height)
+                || moved(before.x, after.x, min: bounds.minX, length: bounds.width, viewport: visible.width)
         }
 
         private static func canScroll(_ scrollView: NSScrollView, _ event: NSEvent) -> Bool {

@@ -428,11 +428,12 @@ extension XPCHelperClient {
     }
 
     /// One reading for the Performance page (JSON from PerformanceSampler), nil if the helper is unavailable.
-    nonisolated func performanceSnapshot() async -> Data? {
+    nonisolated func performanceSnapshot(detail: String? = nil) async -> Data? {
+        let request = (try? JSONSerialization.data(withJSONObject: detail.map { ["detail": $0] } ?? [:])) ?? Data("{}".utf8)
         do {
             let service = await MainActor.run { ensureRemoteService() }
             return try await service.withContinuation { service, continuation in
-                service.performanceSnapshot { continuation.resume(returning: $0) }
+                service.performanceSnapshot(request) { continuation.resume(returning: $0) }
             }
         } catch {
             return nil

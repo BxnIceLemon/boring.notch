@@ -84,6 +84,110 @@ struct PerformanceSnapshot: Decodable {
     var disk: Disk?
     var sensors: Sensors?
     var processes: [Process]?
+    var detail: PerformanceDetail?
+}
+
+enum PerformanceSection: String, CaseIterable, Identifiable {
+    case cpu, gpu, memory, network, disk, sensors
+    var id: String { rawValue }
+}
+
+/// The open detail page's data (PerformanceDetails in the helper); only that section's fields are set.
+struct PerformanceDetail: Decodable {
+    struct Frequency: Decodable { var all: Double?; var performance: Double?; var efficiency: Double? }
+    struct Limits: Decodable { var scheduler: Int?; var cpus: Int?; var speed: Int? }
+    struct WiFi: Decodable {
+        var ssid: String?
+        var standard: String?
+        var band: String?
+        var channel: Int?
+        var width: Int?
+        var transmitRate: Double?
+        var rssi: Double?
+        var noise: Double?
+    }
+    struct Volume: Decodable, Identifiable {
+        var name: String
+        var path: String
+        var format: String?
+        var total: Double
+        var free: Double
+        var isInternal: Bool?
+        var removable: Bool?
+        var root: Bool?
+        var id: String { path }
+        enum CodingKeys: String, CodingKey {
+            case name, path, format, total, free, removable, root
+            case isInternal = "internal"
+        }
+    }
+    struct Reading: Decodable, Identifiable {
+        var name: String
+        var key: String
+        var value: Double
+        var id: String { key }
+    }
+    struct Fan: Decodable {
+        var rpm: Double?
+        var min: Double?
+        var max: Double?
+        var target: Double?
+        var mode: String?
+    }
+    struct Process: Decodable, Identifiable {
+        var pid: Int
+        var name: String
+        var cpu: Double?
+        var memory: Double?
+        var gpu: Double?
+        var down: Double?
+        var up: Double?
+        var read: Double?
+        var write: Double?
+        var id: Int { pid }
+    }
+
+    // CPU
+    var loadAverage: [Double]?
+    var uptime: Double?
+    var coreTypes: [String]?
+    var model: String?
+    var frequency: Frequency?
+    var limits: Limits?
+    // Memory
+    var active: Double?
+    var inactive: Double?
+    var freePages: Double?
+    var swapins: Double?
+    var swapouts: Double?
+    // GPU
+    var memoryUsed: Double?
+    var memoryAllocated: Double?
+    var cores: Int?
+    var anePower: Double?
+    var aneUtilization: Double?
+    // Network
+    var online: Bool?
+    var interface: String?
+    var displayName: String?
+    var type: String?
+    var mac: String?
+    var ipv4: [String]?
+    var ipv6: [String]?
+    var dns: [String]?
+    var linkSpeed: Double?
+    var wifi: WiFi?
+    // Disk
+    var volumes: [Volume]?
+    var totalRead: Double?
+    var totalWritten: Double?
+    // Sensors
+    var temperatures: [Reading]?
+    var voltages: [Reading]?
+    var power: [Reading]?
+    var fans: [Fan]?
+    // Every section: its top processes
+    var processes: [Process]?
 }
 
 @MainActor
@@ -94,6 +198,15 @@ final class PerformanceMonitor: ObservableObject {
     @Published private(set) var snapshot: PerformanceSnapshot?
     @Published private(set) var history: [String: [Double]] = [:]
     @Published private(set) var helperUnavailable = false
+    /// The detail page on screen (nil: the card grid). Changing it reads that section right away.
+    @Published var section: PerformanceSection? {
+        didSet {
+            guard section != oldValue else { return }
+            detail = nil
+            if task != nil { restart() }
+        }
+    }
+    @Published private(set) var detail: PerformanceDetail?
 
     private var viewers = 0
     private var task: Task<Void, Never>?
@@ -102,6 +215,11 @@ final class PerformanceMonitor: ObservableObject {
     func begin() {
         viewers += 1
         guard task == nil else { return }
+        restart()
+    }
+
+    private func restart() {
+        task?.cancel()
         task = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.sample()
@@ -119,14 +237,23 @@ final class PerformanceMonitor: ObservableObject {
     }
 
     private func sample() async {
-        guard let data = await XPCHelperClient.shared.performanceSnapshot(),
+        let requested = section
+        guard let data = await XPCHelperClient.shared.performanceSnapshot(detail: requested?.rawValue),
               let reading = try? JSONDecoder().decode(PerformanceSnapshot.self, from: data) else {
             helperUnavailable = true
             return
         }
         helperUnavailable = false
         snapshot = reading
+        if requested == section { detail = reading.detail }
         record("cpu", reading.cpu?.total)
+        record("cpuUser", reading.cpu?.user)
+        record("cpuSystem", reading.cpu?.system)
+        record("pressure", reading.memory?.pressure)
+        if let detail = reading.detail {
+            record("gpuMemory", detail.memoryUsed)
+            record("ane", detail.aneUtilization)
+        }
         record("gpu", reading.gpu?.utilization)
         if let used = reading.memory?.used, let total = reading.memory?.total, total > 0 { record("memory", used / total) }
         record("down", reading.network?.down)

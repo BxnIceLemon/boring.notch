@@ -25,12 +25,14 @@ final class PerformanceSampler {
     private var lastNet: (down: UInt64, up: UInt64)?
     private var lastDisk: (read: UInt64, write: UInt64)?
     private var processCache: (at: Date, list: [JSONObject])?
-    private lazy var coreTypes: [Int: String] = Self.readCoreTypes()
-    private lazy var smc = SMCReader()
-    private lazy var hid = HIDTemperatureReader()
+    private(set) lazy var coreTypes: [Int: String] = Self.readCoreTypes()
+    private(set) lazy var smc = SMCReader()
+    private(set) lazy var hid = HIDSensorReader(page: 0xff00, usage: 5, eventType: HIDSensorReader.temperature)
+    private lazy var details = PerformanceDetails(sampler: self)
 
-    /// One reading of everything, as JSON-friendly values.
-    func snapshot() -> JSONObject {
+    /// One reading of everything, as JSON-friendly values. `detail` ("cpu", "memory", "gpu",
+    /// "network", "disk", "sensors") adds that section's detail page data under "detail".
+    func snapshot(detail: String? = nil) -> JSONObject {
         lock.lock(); defer { lock.unlock() }
         let now = Date()
         let elapsed = lastTime.map { now.timeIntervalSince($0) } ?? 0
@@ -44,6 +46,7 @@ final class PerformanceSampler {
         result["disk"] = disk(elapsed: elapsed)
         result["sensors"] = sensors()
         result["processes"] = topProcesses(now: now)
+        if let detail { result["detail"] = details.read(detail, base: result, elapsed: elapsed) }
         return result
     }
 
@@ -224,7 +227,7 @@ final class PerformanceSampler {
         return out
     }
 
-    private static func primaryInterface() -> String? {
+    static func primaryInterface() -> String? {
         guard let store = SCDynamicStoreCreate(nil, "BoringNotch.performance" as CFString, nil, nil),
               let global = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any]
         else { return nil }
@@ -389,9 +392,13 @@ final class SMCReader {
 
 // MARK: - HID temperature sensors (Apple silicon)
 
-/// Reads the HID sensor hub's temperature services (the private IOHIDEventSystemClient API that
-/// Stats' reader.m uses), resolved at run time so a missing symbol only disables temperatures.
-final class HIDTemperatureReader {
+/// Reads the HID sensor hub's services of one kind (the private IOHIDEventSystemClient API that
+/// Stats' reader.m uses), resolved at run time so a missing symbol only disables those sensors.
+/// Temperatures: page 0xff00 usage 5; voltages: page 0xff08 usage 3 (power events).
+final class HIDSensorReader {
+    static let temperature: Int64 = 15                    // kIOHIDEventTypeTemperature
+    static let power: Int64 = 25                          // kIOHIDEventTypePower
+
     private typealias CreateFn = @convention(c) (CFAllocator?) -> Unmanaged<AnyObject>?
     private typealias SetMatchingFn = @convention(c) (AnyObject, CFDictionary) -> Int32
     private typealias CopyServicesFn = @convention(c) (AnyObject) -> Unmanaged<CFArray>?
@@ -405,9 +412,10 @@ final class HIDTemperatureReader {
     private let copyEvent: CopyEventFn?
     private let floatValue: FloatValueFn?
 
-    private static let temperatureEvent: Int64 = 15        // kIOHIDEventTypeTemperature
+    private let eventType: Int64
 
-    init() {
+    init(page: Int, usage: Int, eventType: Int64) {
+        self.eventType = eventType
         let iokit = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
         func load<T>(_ name: String, _: T.Type) -> T? {
             dlsym(iokit, name).map { unsafeBitCast($0, to: T.self) }
@@ -422,21 +430,24 @@ final class HIDTemperatureReader {
             self.client = nil
             return
         }
-        // kHIDPage_AppleVendor / kHIDUsage_AppleVendor_TemperatureSensor
-        _ = setMatching(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
+        _ = setMatching(client, ["PrimaryUsagePage": page, "PrimaryUsage": usage] as CFDictionary)
         self.client = client
     }
 
     func read() -> [(name: String, value: Double)] {
         guard let client, let copyServices, let copyProperty, let copyEvent, let floatValue,
               let services = copyServices(client)?.takeRetainedValue() as? [AnyObject] else { return [] }
-        let field = Int32(Self.temperatureEvent << 16)     // IOHIDEventFieldBase(type)
+        let field = Int32(eventType << 16)                // IOHIDEventFieldBase(type)
         var readings: [(String, Double)] = []
         for service in services {
             guard let name = copyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String,
-                  let event = copyEvent(service, Self.temperatureEvent, 0, 0)?.takeRetainedValue() else { continue }
+                  let event = copyEvent(service, eventType, 0, 0)?.takeRetainedValue() else { continue }
             let value = floatValue(event, field)
-            if value > 0, value < 150 { readings.append((name, value)) }
+            if eventType == Self.temperature {
+                if value > 0, value < 150 { readings.append((name, value)) }
+            } else if value.isFinite {
+                readings.append((name, value))
+            }
         }
         return readings
     }

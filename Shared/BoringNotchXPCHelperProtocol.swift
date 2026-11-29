@@ -63,7 +63,8 @@ final class BNLunarBrightnessEvent: NSObject, NSSecureCoding {
     // AI account manager (Claude / Codex). JSON request in, JSON reply out; see AccountsService.
     func accountsRequest(_ request: Data, with reply: @escaping (Data) -> Void)
     // Performance page: one JSON reading of CPU, memory, GPU, disk, network and sensors.
-    func performanceSnapshot(with reply: @escaping (Data) -> Void)
+    // Request: {"detail": "cpu" | "memory" | "gpu" | "network" | "disk" | "sensors"} (optional).
+    func performanceSnapshot(_ request: Data, with reply: @escaping (Data) -> Void)
 }
 
 @objc protocol BoringNotchXPCHelperDelegate {

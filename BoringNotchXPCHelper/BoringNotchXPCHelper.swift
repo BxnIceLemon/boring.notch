@@ -454,9 +454,10 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
     }
 
     // MARK: - Performance page
-    @objc func performanceSnapshot(with reply: @escaping (Data) -> Void) {
+    @objc func performanceSnapshot(_ request: Data, with reply: @escaping (Data) -> Void) {
+        let detail = (try? JSONSerialization.jsonObject(with: request) as? [String: Any])?["detail"] as? String
         DispatchQueue.global(qos: .utility).async {
-            let snapshot = PerformanceSampler.shared.snapshot()
+            let snapshot = PerformanceSampler.shared.snapshot(detail: detail)
             reply((try? JSONSerialization.data(withJSONObject: snapshot)) ?? Data("{}".utf8))
         }
     }

@@ -185,6 +185,16 @@
         }
       }
     },
+    "%@ free of %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用 %1$@，共 %2$@"
+          }
+        }
+      }
+    },
     "%@ is already in use" : {
       "localizations" : {
         "zh-Hans" : {
@@ -437,6 +447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld performance cores, %lld efficiency cores" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 个性能核，%2$lld 个能效核"
           }
         }
       }
@@ -713,6 +733,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld"
+          }
+        }
+      }
+    },
+    "1 second" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 秒"
+          }
+        }
+      }
+    },
+    "2 seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 秒"
+          }
+        }
+      }
+    },
+    "5 seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 秒"
           }
         }
       }
@@ -2419,6 +2469,16 @@
         }
       }
     },
+    "App memory %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 内存 %@"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "cs" : {
@@ -3322,6 +3382,16 @@
         }
       }
     },
+    "Average %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平均 %@"
+          }
+        }
+      }
+    },
     "Background Removal Failed" : {
       "localizations" : {
         "es" : {
@@ -3628,6 +3698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電池"
+          }
+        }
+      }
+    },
+    "Battery %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电池 %@"
           }
         }
       }
@@ -4897,6 +4977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CLI 跟随桌面 App 的账号"
+          }
+        }
+      }
+    },
+    "Cached files %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓存文件 %@"
           }
         }
       }
@@ -8154,6 +8244,16 @@
         }
       }
     },
+    "Compressed %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已压缩 %@"
+          }
+        }
+      }
+    },
     "Compression:" : {
       "localizations" : {
         "es" : {
@@ -10720,6 +10820,16 @@
         }
       }
     },
+    "Disk" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘"
+          }
+        }
+      }
+    },
     "Dismiss notification" : {
       "comment" : "A button that dismisses a notification.",
       "localizations" : {
@@ -13004,6 +13114,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存处理后的文件"
+          }
+        }
+      }
+    },
+    "Fan %@ rpm" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "风扇 %@ 转/分"
+          }
+        }
+      }
+    },
+    "Fan %lld: %@ rpm (%@–%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "风扇 %1$lld：%2$@ 转/分（%3$@–%4$@）"
           }
         }
       }
@@ -19257,6 +19387,16 @@
         }
       }
     },
+    "Memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存"
+          }
+        }
+      }
+    },
     "Mic" : {
       "localizations" : {
         "cs" : {
@@ -19971,6 +20111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名稱"
+          }
+        }
+      }
+    },
+    "Network" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络"
           }
         }
       }
@@ -23275,6 +23425,16 @@
         }
       }
     },
+    "P %@ · E %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性能核 %1$@ · 能效核 %2$@"
+          }
+        }
+      }
+    },
     "PDF Creation Failed" : {
       "localizations" : {
         "fr" : {
@@ -23414,6 +23574,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已暂停"
+          }
+        }
+      }
+    },
+    "Performance refresh interval" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性能刷新间隔"
           }
         }
       }
@@ -24110,6 +24280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留元数据"
+          }
+        }
+      }
+    },
+    "Pressure %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压力 %@"
           }
         }
       }
@@ -24834,12 +25014,32 @@
         }
       }
     },
+    "R %@ · W %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读 %1$@ · 写 %2$@"
+          }
+        }
+      }
+    },
     "Rate limited; retrying later" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请求过于频繁，稍后重试"
+          }
+        }
+      }
+    },
+    "Reading system performance…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取系统性能…"
           }
         }
       }
@@ -24910,6 +25110,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "实时音频波形"
+          }
+        }
+      }
+    },
+    "Received %@ since the interface came up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接口启动以来已接收 %@"
           }
         }
       }
@@ -26069,6 +26279,16 @@
         }
       }
     },
+    "Renderer %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染 %@"
+          }
+        }
+      }
+    },
     "Reopen Claude after switching" : {
       "localizations" : {
         "zh-Hans" : {
@@ -27204,6 +27424,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "揀邊個程序嚟負責系統控制。 BetterDisplay 同 Lunar 都需要各自嘅 app 已經安裝同埋正喺運行。"
+          }
+        }
+      }
+    },
+    "Sent %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已发送 %@"
           }
         }
       }
@@ -29425,6 +29655,16 @@
         }
       }
     },
+    "Show performance tab" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示性能标签页"
+          }
+        }
+      }
+    },
     "Show power status icons" : {
       "localizations" : {
         "cs" : {
@@ -31008,6 +31248,16 @@
         }
       }
     },
+    "Swap %@ / %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交换 %1$@ / %2$@"
+          }
+        }
+      }
+    },
     "Switch" : {
       "localizations" : {
         "zh-Hans" : {
@@ -31364,6 +31614,16 @@
         }
       }
     },
+    "Temperature" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "温度"
+          }
+        }
+      }
+    },
     "That card was already redeemed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -31547,6 +31807,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "阈值"
+          }
+        }
+      }
+    },
+    "Tiler %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分块 %@"
           }
         }
       }
@@ -32193,6 +32463,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "令牌已过期，等待 CLI 刷新"
+          }
+        }
+      }
+    },
+    "Top processes:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "占用最高的进程："
           }
         }
       }
@@ -33025,6 +33305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沿用 macOS 系統主題色"
+          }
+        }
+      }
+    },
+    "User %@ · System %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户 %1$@ · 系统 %2$@"
           }
         }
       }
@@ -34605,6 +34895,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "触发切换的窗口"
+          }
+        }
+      }
+    },
+    "Wired %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联动内存 %@"
           }
         }
       }

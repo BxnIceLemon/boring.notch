@@ -25,7 +25,8 @@ let tabs = [
     TabModel(label: "Shelf", icon: "tray.fill", view: .shelf),
     // Menu-bar icons of the ChatGPT (Codex) and Claude desktop apps.
     TabModel(label: "Codex", icon: "codex", isSystemImage: false, iconSize: 16, view: .codex),
-    TabModel(label: "Claude", icon: "claude", isSystemImage: false, iconSize: 22, view: .claude)
+    TabModel(label: "Claude", icon: "claude", isSystemImage: false, iconSize: 22, view: .claude),
+    TabModel(label: "Performance", icon: "gauge.with.dots.needle.50percent", view: .performance)
 ]
 
 struct TabSelectionView: View {
@@ -33,8 +34,10 @@ struct TabSelectionView: View {
     @Namespace var animation
     var body: some View {
         HStack(spacing: 0) {
-            // The Shelf tab only exists while the Shelf feature is enabled.
-            ForEach(tabs.filter { $0.view != .shelf || Defaults[.boringShelf] }) { tab in
+            // The Shelf and Performance tabs only exist while they are enabled.
+            ForEach(tabs.filter {
+                ($0.view != .shelf || Defaults[.boringShelf]) && ($0.view != .performance || Defaults[.showPerformanceTab])
+            }) { tab in
                     TabButton(label: tab.label, icon: tab.icon, isSystemImage: tab.isSystemImage, iconSize: tab.iconSize, selected: coordinator.currentView == tab.view) {
                         withAnimation(.smooth) {
                             coordinator.currentView = tab.view

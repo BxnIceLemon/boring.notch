@@ -559,6 +559,8 @@ struct ContentView: View {
                             CodexView()
                         case .claude:
                             ClaudeView()
+                        case .performance:
+                            PerformanceView()
                         }
                     }
                 }

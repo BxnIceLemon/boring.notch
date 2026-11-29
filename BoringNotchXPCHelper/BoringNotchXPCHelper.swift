@@ -453,6 +453,14 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
         AccountsService.handle(request, reply: reply)
     }
 
+    // MARK: - Performance page
+    @objc func performanceSnapshot(with reply: @escaping (Data) -> Void) {
+        DispatchQueue.global(qos: .utility).async {
+            let snapshot = PerformanceSampler.shared.snapshot()
+            reply((try? JSONSerialization.data(withJSONObject: snapshot)) ?? Data("{}".utf8))
+        }
+    }
+
     // MARK: - Private helpers for DisplayServices / IOKit access
     private func displayServicesGetBrightness(displayID: CGDirectDisplayID, out: inout Float) -> Bool {
         guard let sym = dlsym(DisplayServicesHandle.handle, "DisplayServicesGetBrightness") else { return false }

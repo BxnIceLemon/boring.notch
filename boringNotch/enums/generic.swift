@@ -23,6 +23,7 @@ enum NotchViews {
     case shelf
     case codex
     case claude
+    case performance
 }
 
 enum DownloadIndicatorStyle: String, Defaults.Serializable {

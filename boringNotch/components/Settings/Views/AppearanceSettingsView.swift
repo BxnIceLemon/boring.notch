@@ -12,6 +12,8 @@ struct AppearanceSettingsView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Default(.useCustomAccentColor) var useCustomAccentColor
     @Default(.customAccentColorData) var customAccentColorData
+    @Default(.showPerformanceTab) var showPerformanceTab
+    @Default(.performanceRefreshInterval) var performanceRefreshInterval
     @State private var customAccentColor: Color = .accentColor
     @State private var selectedPresetColor: PresetAccentColor?
 
@@ -145,6 +147,18 @@ struct AppearanceSettingsView: View {
             Defaults.Toggle(key: .settingsIconInNotch) {
                 Text("Show settings icon in notch")
             }
+            Defaults.Toggle(key: .showPerformanceTab) {
+                Text("Show performance tab")
+            }
+            .onChange(of: showPerformanceTab) { _, shown in
+                if !shown && coordinator.currentView == .performance { coordinator.currentView = .home }
+            }
+            Picker("Performance refresh interval", selection: $performanceRefreshInterval) {
+                Text("1 second").tag(1.0)
+                Text("2 seconds").tag(2.0)
+                Text("5 seconds").tag(5.0)
+            }
+            .disabled(!showPerformanceTab)
         } header: {
             Text("Notch chrome")
         }

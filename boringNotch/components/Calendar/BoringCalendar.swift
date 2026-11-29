@@ -91,6 +91,8 @@ struct WheelPicker: View {
                 }
             }
         }
+        // The wheel steps the date while hovered; keep the notch's scroll gestures out of it.
+        .claimsScrollWheel(while: isHovering)
         .onDisappear {
             if let monitor = scrollMonitor {
                 NSEvent.removeMonitor(monitor)
@@ -300,6 +302,8 @@ struct WeekStripPicker: View {
                 }
             }
         }
+        // The wheel steps the date while hovered; keep the notch's scroll gestures out of it.
+        .claimsScrollWheel(while: isHovering)
         .onDisappear {
             if let monitor = scrollMonitor {
                 NSEvent.removeMonitor(monitor)

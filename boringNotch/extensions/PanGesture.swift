@@ -19,7 +19,24 @@ enum PanDirection {
     func signed(deltaX: CGFloat, deltaY: CGFloat) -> CGFloat { (isHorizontal ? deltaX : deltaY) * sign }
 }
 
+/// Views that use the scroll wheel themselves without a scroll view (the calendar's date
+/// strip steps days with it) claim the wheel while the pointer is over them, so the notch's
+/// scroll gestures leave those events alone.
+@MainActor
+enum ScrollWheelClaim {
+    private static var owners: Set<UUID> = []
+    static var isActive: Bool { !owners.isEmpty }
+    static func set(_ owner: UUID, claimed: Bool) {
+        if claimed { owners.insert(owner) } else { owners.remove(owner) }
+    }
+}
+
 extension View {
+    /// Claims the scroll wheel for this view while `hovering` is true (see ScrollWheelClaim).
+    func claimsScrollWheel(while hovering: Bool) -> some View {
+        modifier(ScrollWheelClaimModifier(hovering: hovering))
+    }
+
     func panGesture(direction: PanDirection, threshold: CGFloat = 4, action: @escaping (CGFloat, NSEvent.Phase) -> Void) -> some View {
         self
             .gesture(
@@ -32,6 +49,17 @@ extension View {
                     .onEnded { _ in action(0, .ended) }
             )
             .background(ScrollMonitor(direction: direction, threshold: threshold, action: action))
+    }
+}
+
+private struct ScrollWheelClaimModifier: ViewModifier {
+    let hovering: Bool
+    @State private var owner = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: hovering) { _, claimed in ScrollWheelClaim.set(owner, claimed: claimed) }
+            .onDisappear { ScrollWheelClaim.set(owner, claimed: false) }
     }
 }
 
@@ -120,7 +148,8 @@ private struct ScrollMonitor: NSViewRepresentable {
 
             // Scrolling content (a list or page in the notch) wins until it reaches its edge:
             // e.g. scrolling up only closes the notch once the page under the pointer is at the top.
-            if gestureOwnedByScrollView || scrollViewUnderPointerCanScroll(event) {
+            // A view that claimed the wheel (the calendar's date strip) always wins while hovered.
+            if gestureOwnedByScrollView || ScrollWheelClaim.isActive || scrollViewUnderPointerCanScroll(event) {
                 if event.phase != [] || event.momentumPhase != [] { gestureOwnedByScrollView = true }
                 if event.phase == .ended || event.momentumPhase == .ended { gestureOwnedByScrollView = false }
                 accumulated = 0

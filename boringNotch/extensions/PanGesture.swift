@@ -61,6 +61,11 @@ private struct ScrollMonitor: NSViewRepresentable {
         private var active = false
         private var endTask: Task<Void, Never>?
         private let noiseThreshold: CGFloat = 0.2
+        /// A trackpad gesture that started while a scroll view under the pointer could still move
+        /// belongs to that scroll view until it ends (momentum included), so reaching the edge
+        /// mid-gesture doesn't carry on into the notch gesture.
+        private var gestureOwnedByScrollView = false
+        private weak var hostView: NSView?
 
         init(direction: PanDirection, threshold: CGFloat, action: @escaping (CGFloat, NSEvent.Phase) -> Void) {
             self.direction = direction
@@ -88,6 +93,7 @@ private struct ScrollMonitor: NSViewRepresentable {
         func installMonitor(on view: NSView) {
             removeMonitor()
 
+            hostView = view
             // Local monitor for normal in-window scroll events.
             localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self, weak view] event in
                 guard let self = self, event.window === view?.window else { return event }
@@ -109,6 +115,22 @@ private struct ScrollMonitor: NSViewRepresentable {
         }
 
         private func handleScroll(_ event: NSEvent) {
+            // A new trackpad gesture decides again who owns it.
+            if event.phase == .began || event.phase == .mayBegin { gestureOwnedByScrollView = false }
+
+            // Scrolling content (a list or page in the notch) wins until it reaches its edge:
+            // e.g. scrolling up only closes the notch once the page under the pointer is at the top.
+            if gestureOwnedByScrollView || scrollViewUnderPointerCanScroll(event) {
+                if event.phase != [] || event.momentumPhase != [] { gestureOwnedByScrollView = true }
+                if event.phase == .ended || event.momentumPhase == .ended { gestureOwnedByScrollView = false }
+                accumulated = 0
+                if active {
+                    active = false
+                    action(0, .ended)
+                }
+                return
+            }
+
             if event.phase == .ended || event.momentumPhase == .ended {
                 if active {
                     action(accumulated.magnitude, .ended)
@@ -159,6 +181,38 @@ private struct ScrollMonitor: NSViewRepresentable {
             }
             // Schedule a timeout to end the gesture if no further scroll events arrive.
             scheduleEndTimeout()
+        }
+
+        /// Whether the scroll view under the pointer can still move in this event's direction.
+        private func scrollViewUnderPointerCanScroll(_ event: NSEvent) -> Bool {
+            guard let content = event.window?.contentView ?? hostView?.window?.contentView,
+                  let hit = content.hitTest(content.convert(event.locationInWindow, from: nil)) else { return false }
+            var candidate: NSScrollView? = (hit as? NSScrollView) ?? hit.enclosingScrollView
+            while let scrollView = candidate {
+                if Self.canScroll(scrollView, event) { return true }
+                candidate = scrollView.enclosingScrollView
+            }
+            return false
+        }
+
+        private static func canScroll(_ scrollView: NSScrollView, _ event: NSEvent) -> Bool {
+            guard let document = scrollView.documentView else { return false }
+            let visible = scrollView.documentVisibleRect
+            let bounds = document.bounds
+            let tolerance: CGFloat = 0.5
+            let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
+            if abs(dy) >= abs(dx), dy != 0 {
+                guard bounds.height > visible.height + tolerance else { return false }
+                // Positive deltaY moves towards the top of the content.
+                let atTop = document.isFlipped ? visible.minY <= bounds.minY + tolerance : visible.maxY >= bounds.maxY - tolerance
+                let atBottom = document.isFlipped ? visible.maxY >= bounds.maxY - tolerance : visible.minY <= bounds.minY + tolerance
+                return dy > 0 ? !atTop : !atBottom
+            }
+            if dx != 0 {
+                guard bounds.width > visible.width + tolerance else { return false }
+                return dx > 0 ? visible.minX > bounds.minX + tolerance : visible.maxX < bounds.maxX - tolerance
+            }
+            return false
         }
     }
 }

@@ -268,8 +268,10 @@ private struct Sparkline: View {
         let pts = points(values, in: size, top: top)
         return Path { p in
             guard let first = pts.first, let last = pts.last else { return }
+            // addLines would start a new subpath at the first point and drop the bottom-left
+            // corner, so the area closed diagonally. Connect each point to the same subpath.
             p.move(to: CGPoint(x: first.x, y: size.height))
-            p.addLines(pts)
+            for point in pts { p.addLine(to: point) }
             p.addLine(to: CGPoint(x: last.x, y: size.height))
             p.closeSubpath()
         }

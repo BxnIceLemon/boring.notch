@@ -253,8 +253,12 @@ private struct ScrollMonitor: NSViewRepresentable {
 
         /// The innermost scroll view under the pointer.
         private func scrollViewUnderPointer(_ event: NSEvent) -> NSScrollView? {
+            // hitTest takes a point in the receiver's superview coordinates. The content view's
+            // superview is the window frame, i.e. window coordinates; converting into the (flipped)
+            // hosting view instead mirrored the point vertically and missed the scroll view.
             guard let content = event.window?.contentView ?? hostView?.window?.contentView,
-                  let hit = content.hitTest(content.convert(event.locationInWindow, from: nil)) else { return nil }
+                  let hit = content.hitTest(content.superview?.convert(event.locationInWindow, from: nil)
+                                            ?? event.locationInWindow) else { return nil }
             return (hit as? NSScrollView) ?? hit.enclosingScrollView
         }
 

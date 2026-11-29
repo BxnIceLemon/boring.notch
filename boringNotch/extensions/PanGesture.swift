@@ -93,6 +93,11 @@ private struct ScrollMonitor: NSViewRepresentable {
         /// belongs to that scroll view until it ends (momentum included), so reaching the edge
         /// mid-gesture doesn't carry on into the notch gesture.
         private var gestureOwnedByScrollView = false
+        /// Mouse wheels send separate events with no gesture phases: a run of ticks counts as one
+        /// gesture until the wheel rests this long, so the ticks after the page reaches its top
+        /// don't close the notch.
+        private var wheelOwnedUntil: Date?
+        private let wheelGestureGap: TimeInterval = 0.35
         private weak var hostView: NSView?
 
         init(direction: PanDirection, threshold: CGFloat, action: @escaping (CGFloat, NSEvent.Phase) -> Void) {
@@ -143,15 +148,22 @@ private struct ScrollMonitor: NSViewRepresentable {
         }
 
         private func handleScroll(_ event: NSEvent) {
-            // A new trackpad gesture decides again who owns it.
+            // A new trackpad gesture decides again who owns it. (Not on .ended: momentum events
+            // follow the lifted fingers, and they belong to the same gesture.)
+            let isTrackpad = event.phase != [] || event.momentumPhase != []
             if event.phase == .began || event.phase == .mayBegin { gestureOwnedByScrollView = false }
+            let wheelOwned = !isTrackpad && (wheelOwnedUntil.map { Date() < $0 } ?? false)
 
             // Scrolling content (a list or page in the notch) wins until it reaches its edge:
             // e.g. scrolling up only closes the notch once the page under the pointer is at the top.
             // A view that claimed the wheel (the calendar's date strip) always wins while hovered.
-            if gestureOwnedByScrollView || ScrollWheelClaim.isActive || scrollViewUnderPointerCanScroll(event) {
-                if event.phase != [] || event.momentumPhase != [] { gestureOwnedByScrollView = true }
-                if event.phase == .ended || event.momentumPhase == .ended { gestureOwnedByScrollView = false }
+            if (isTrackpad && gestureOwnedByScrollView) || wheelOwned || ScrollWheelClaim.isActive
+                || scrollViewUnderPointerCanScroll(event) {
+                if isTrackpad {
+                    gestureOwnedByScrollView = event.momentumPhase != .ended
+                } else {
+                    wheelOwnedUntil = Date().addingTimeInterval(wheelGestureGap)
+                }
                 accumulated = 0
                 if active {
                     active = false

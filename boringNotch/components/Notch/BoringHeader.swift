@@ -24,7 +24,13 @@ struct BoringHeader: View {
         // The space left of the notch: the header minus the notch, halved (the notch is centred).
         // Until measured (or if the width isn't a number) every tab stays on the left.
         let leftWidth = headerWidth.map { ($0 - vm.closedNotchSize.width) / 2 }
-        let fitting = leftWidth.flatMap { $0.isFinite ? max(1, Int(min(CGFloat(all.count), $0 / TabButton.width))) : nil } ?? all.count
+        // A tab fits while its icon does: the last tab's side padding may run under the notch.
+        // The nth icon ends at (n - 1) * width + (width + 16) / 2.
+        let fitting = leftWidth.flatMap { width -> Int? in
+            guard width.isFinite else { return nil }
+            let n = (width - (TabButton.width + 16) / 2) / TabButton.width + 1
+            return max(1, Int(min(CGFloat(all.count), max(0, n))))
+        } ?? all.count
         let leftTabs = Array(all.prefix(fitting))
         let rightTabs = Array(all.dropFirst(fitting))
         HStack(spacing: 0) {

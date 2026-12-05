@@ -15,12 +15,13 @@ struct BoringHeader: View {
     @StateObject var shelfState = ShelfStateViewModel.shared
     /// Space left of the camera notch. Tabs that don't fit there move to the right of the notch,
     /// ahead of the buttons (a 13" MacBook fits about five; displays without a notch fit all).
-    @State private var leftWidth: CGFloat = .infinity
+    @State private var leftWidth: CGFloat?
 
     var body: some View {
         let showTabs = (!shelfState.isEmpty && Defaults[.boringShelf]) || coordinator.alwaysShowTabs
         let all = visibleTabs
-        let fitting = max(1, Int(leftWidth / TabButton.width))
+        // Until measured (or if the width isn't a number) every tab stays on the left.
+        let fitting = leftWidth.flatMap { $0.isFinite ? max(1, Int(min(CGFloat(all.count), $0 / TabButton.width))) : nil } ?? all.count
         let leftTabs = Array(all.prefix(fitting))
         let rightTabs = Array(all.dropFirst(fitting))
         HStack(spacing: 0) {

@@ -16,7 +16,7 @@ struct TabButton: View {
     let onClick: () -> Void
 
     /// Width of one tab; BoringHeader uses it to work out how many fit beside the camera notch.
-    static let width: CGFloat = 36
+    static let width: CGFloat = 46
 
     var body: some View {
         Button(action: onClick) {

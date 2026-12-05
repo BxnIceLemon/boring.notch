@@ -58,7 +58,9 @@ struct BoringHeader: View {
             HStack(spacing: 4) {
                 if vm.notchState == .open {
                     if showTabs && !rightTabs.isEmpty {
+                        // Overflow tabs start at the notch; the buttons stay on the right.
                         TabSelectionView(items: rightTabs)
+                        Spacer(minLength: 0)
                     }
                     if isOSDType(coordinator.sneakPeekState(for: vm.screenUUID).type) && coordinator.shouldShowSneakPeek(on: vm.screenUUID) && Defaults[.showOpenNotchOSD] {
                         OpenNotchOSD(

@@ -17,8 +17,10 @@ struct TabButton: View {
 
     var body: some View {
         Button(action: onClick) {
+            // 36pt per tab: on a MacBook the tabs sit left of the camera notch (~183pt usable on
+            // a 13" display), and five 46pt tabs pushed the last one under the notch.
             iconImage
-                .padding(.horizontal, 15)
+                .padding(.horizontal, 10)
                 .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())

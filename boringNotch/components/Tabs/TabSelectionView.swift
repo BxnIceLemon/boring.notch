@@ -26,7 +26,7 @@ let tabs = [
     // Menu-bar icons of the ChatGPT (Codex) and Claude desktop apps.
     TabModel(label: "Codex", icon: "codex", isSystemImage: false, iconSize: 16, view: .codex),
     TabModel(label: "Claude", icon: "claude", isSystemImage: false, iconSize: 22, view: .claude),
-    TabModel(label: "Performance", icon: "chart.bar.fill", view: .performance)
+    TabModel(label: "Performance", icon: "waveform.path.ecg", view: .performance)
 ]
 
 /// The tabs on offer, in order. The Shelf and Performance tabs only exist while they are enabled.

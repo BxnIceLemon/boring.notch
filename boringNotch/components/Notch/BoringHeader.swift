@@ -13,14 +13,17 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var shelfState = ShelfStateViewModel.shared
-    /// Space left of the camera notch. Tabs that don't fit there move to the right of the notch,
-    /// ahead of the buttons (a 13" MacBook fits about five; displays without a notch fit all).
-    @State private var leftWidth: CGFloat?
+    /// Width of the whole header. Tabs that don't fit left of the camera notch move to its right,
+    /// ahead of the buttons. (Measuring the tab area itself doesn't work: tabs can't shrink, so
+    /// the area grows to hold them all and pushes the drawn notch off the camera.)
+    @State private var headerWidth: CGFloat?
 
     var body: some View {
         let showTabs = (!shelfState.isEmpty && Defaults[.boringShelf]) || coordinator.alwaysShowTabs
         let all = visibleTabs
+        // The space left of the notch: the header minus the notch, halved (the notch is centred).
         // Until measured (or if the width isn't a number) every tab stays on the left.
+        let leftWidth = headerWidth.map { ($0 - vm.closedNotchSize.width) / 2 }
         let fitting = leftWidth.flatMap { $0.isFinite ? max(1, Int(min(CGFloat(all.count), $0 / TabButton.width))) : nil } ?? all.count
         let leftTabs = Array(all.prefix(fitting))
         let rightTabs = Array(all.dropFirst(fitting))
@@ -33,7 +36,6 @@ struct BoringHeader: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leftWidth = $0 }
             .opacity(vm.notchState == .closed ? 0 : 1)
             .blur(radius: vm.notchState == .closed ? 20 : 0)
             .zIndex(2)
@@ -119,6 +121,7 @@ struct BoringHeader: View {
             .zIndex(2)
         }
         .foregroundColor(.gray)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headerWidth = $0 }
         .environmentObject(vm)
     }
 

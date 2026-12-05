@@ -13,16 +13,26 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var shelfState = ShelfStateViewModel.shared
+    /// Space left of the camera notch. Tabs that don't fit there move to the right of the notch,
+    /// ahead of the buttons (a 13" MacBook fits about five; displays without a notch fit all).
+    @State private var leftWidth: CGFloat = .infinity
+
     var body: some View {
+        let showTabs = (!shelfState.isEmpty && Defaults[.boringShelf]) || coordinator.alwaysShowTabs
+        let all = visibleTabs
+        let fitting = max(1, Int(leftWidth / TabButton.width))
+        let leftTabs = Array(all.prefix(fitting))
+        let rightTabs = Array(all.dropFirst(fitting))
         HStack(spacing: 0) {
             HStack {
-                if (!shelfState.isEmpty && Defaults[.boringShelf]) || coordinator.alwaysShowTabs {
-                    TabSelectionView()
+                if showTabs {
+                    TabSelectionView(items: leftTabs)
                 } else if vm.notchState == .open {
                     EmptyView()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leftWidth = $0 }
             .opacity(vm.notchState == .closed ? 0 : 1)
             .blur(radius: vm.notchState == .closed ? 20 : 0)
             .zIndex(2)
@@ -38,6 +48,9 @@ struct BoringHeader: View {
 
             HStack(spacing: 4) {
                 if vm.notchState == .open {
+                    if showTabs && !rightTabs.isEmpty {
+                        TabSelectionView(items: rightTabs)
+                    }
                     if isOSDType(coordinator.sneakPeekState(for: vm.screenUUID).type) && coordinator.shouldShowSneakPeek(on: vm.screenUUID) && Defaults[.showOpenNotchOSD] {
                         OpenNotchOSD(
                              type: coordinator.binding(for: vm.screenUUID).type,

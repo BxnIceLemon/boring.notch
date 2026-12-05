@@ -29,15 +29,19 @@ let tabs = [
     TabModel(label: "Performance", icon: "gauge.with.dots.needle.50percent", view: .performance)
 ]
 
+/// The tabs on offer, in order. The Shelf and Performance tabs only exist while they are enabled.
+@MainActor var visibleTabs: [TabModel] {
+    tabs.filter { ($0.view != .shelf || Defaults[.boringShelf]) && ($0.view != .performance || Defaults[.showPerformanceTab]) }
+}
+
 struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Namespace var animation
+    /// The tabs this group shows (the header may split them around the camera notch).
+    let items: [TabModel]
     var body: some View {
         HStack(spacing: 0) {
-            // The Shelf and Performance tabs only exist while they are enabled.
-            ForEach(tabs.filter {
-                ($0.view != .shelf || Defaults[.boringShelf]) && ($0.view != .performance || Defaults[.showPerformanceTab])
-            }) { tab in
+            ForEach(items) { tab in
                     TabButton(label: tab.label, icon: tab.icon, isSystemImage: tab.isSystemImage, iconSize: tab.iconSize, selected: coordinator.currentView == tab.view) {
                         withAnimation(.smooth) {
                             coordinator.currentView = tab.view

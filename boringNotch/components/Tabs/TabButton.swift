@@ -15,12 +15,13 @@ struct TabButton: View {
     let selected: Bool
     let onClick: () -> Void
 
+    /// Width of one tab; BoringHeader uses it to work out how many fit beside the camera notch.
+    static let width: CGFloat = 36
+
     var body: some View {
         Button(action: onClick) {
-            // 36pt per tab: on a MacBook the tabs sit left of the camera notch (~183pt usable on
-            // a 13" display), and five 46pt tabs pushed the last one under the notch.
             iconImage
-                .padding(.horizontal, 10)
+                .padding(.horizontal, (Self.width - 16) / 2)
                 .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())

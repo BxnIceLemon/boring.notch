@@ -23,7 +23,9 @@ struct BoringHeader: View {
         let all = visibleTabs
         // The space left of the notch: the header minus the notch, halved (the notch is centred).
         // Until measured (or if the width isn't a number) every tab stays on the left.
-        let leftWidth = headerWidth.map { ($0 - vm.closedNotchSize.width) / 2 }
+        // Per screen: only a display with a camera notch splits the tabs, using its own notch
+        // width; elsewhere every tab stays on the left.
+        let leftWidth = vm.hasNotch ? headerWidth.map { ($0 - vm.closedNotchSize.width) / 2 } : nil
         // A tab fits while its icon does: the last tab's side padding may run under the notch.
         // The nth icon ends at (n - 1) * width + (width + 16) / 2.
         let fitting = leftWidth.flatMap { width -> Int? in
@@ -48,7 +50,7 @@ struct BoringHeader: View {
 
             if vm.notchState == .open {
                 Rectangle()
-                    .fill(NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0 > 0 ? .black : .clear)
+                    .fill(vm.hasNotch ? .black : .clear)
                     .frame(width: vm.closedNotchSize.width)
                     .mask {
                         NotchShape()
